@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>সংসারের হিসাব</title>
+<meta name="claude:search" content="পরিবারের মাসিক বাজেট রাখার অ্যাপ। বেতন, সঞ্চয়ের লক্ষ্য আর বাজারের খরচ লিখলে হিসাব দেখায়, সাথে একটি মাটির ব্যাংক। A Bengali family budget and expense tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef4ef;--card:#fff;--ink:#14332a;--mute:#56716a;--line:#cdddd2;--clay:#b4572f;--gold:#e8ad2c;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f201b;--card:#182d26;--ink:#e6f1ea;--mute:#9bb5ab;--line:#2c463d;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f201b;--card:#182d26;--ink:#e6f1ea;--mute:#9bb5ab;--line:#2c463d;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Hind Siliguri',sans-serif}
+main{max-width:440px;margin:auto;padding:16px}
+h1{font-size:24px;margin:0 0 8px}h2{font-size:17px;margin:20px 0 8px}
+.pot{text-align:center}.pot svg{width:170px}
+.big{font-size:30px;font-weight:600}.mute{color:var(--mute)}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+input,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.grid button{padding:8px 2px;font-size:13px}.grid span{display:block;font-size:24px}
+button[aria-pressed=true]{border:2px solid var(--clay)}
+.go{background:var(--clay);color:#fff;border:0}
+li{display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+ul{list-style:none;padding:0;margin:0}
+li button{width:auto;padding:0 10px}
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14332a">
+</head>
+<body>
+<main>
+<h1>সংসারের হিসাব</h1>
+<div class="pot">
+<svg viewBox="0 0 120 120" aria-label="মাটির ব্যাংক">
+<defs><clipPath id="c"><ellipse cx="60" cy="72" rx="48" ry="42"/></clipPath></defs>
+<ellipse cx="60" cy="72" rx="48" ry="42" fill="#b4572f"/>
+<rect id="fill" x="0" y="114" width="120" height="0" fill="#e8ad2c" clip-path="url(#c)"/>
+<ellipse cx="60" cy="72" rx="48" ry="42" fill="none" stroke="#7c3518" stroke-width="3"/>
+<path d="M42 33Q42 17 60 14Q78 17 78 33Z" fill="#b4572f" stroke="#7c3518" stroke-width="3"/>
+<rect x="49" y="22" width="22" height="4" rx="2" fill="#3a170a"/>
+</svg>
+<div class="big" id="left"></div>
+<div class="mute" id="msg"></div>
+</div>
+<div class="row">
+<label>মাসিক বেতন<input id="salary" type="number" inputmode="numeric" min="0"></label>
+<label>সঞ্চয়ের লক্ষ্য<input id="goal" type="number" inputmode="numeric" min="0"></label>
+</div>
+<h2>কী কিনলেন?</h2>
+<div class="grid" id="grid"></div>
+<div class="row" style="margin-top:8px">
+<input id="amt" type="number" inputmode="numeric" min="0" placeholder="টাকা" aria-label="টাকা">
+<button class="go" id="add">খরচ যোগ করুন</button>
+</div>
+<div id="err" aria-live="polite" class="mute"></div>
+<h2>কোথায় বেশি খরচ</h2>
+<ul id="top"></ul>
+<h2>এই মাসের খরচ</h2>
+<ul id="list"></ul>
+</main>
+<script>
+const items=[['🍚','চাল'],['🫘','ডাল'],['🐟','মাছ'],['🍗','মাংস'],['🥬','সবজি'],['🥚','ডিম'],['🥛','দুধ'],['🧅','পেঁয়াজ'],['🛢️','তেল'],['🍎','ফল'],['💡','বিল'],['🚌','যাতায়াত'],['📦','অন্যান্য']];
+const $=id=>document.getElementById(id);
+const tk=n=>'৳'+Math.round(n).toLocaleString('bn-BD');
+const d=new Date(),month=d.getFullYear()+'-'+d.getMonth();
+let s={salary:'',goal:'',all:{}},pick='চাল';
+try{s=Object.assign(s,JSON.parse(localStorage.getItem('songsar')||'{}'))}catch(e){}
+const list=()=>s.all[month]||(s.all[month]=[]);
+function save(){try{localStorage.setItem('songsar',JSON.stringify(s))}catch(e){$('err').textContent='এই ফোনে হিসাব জমা রাখা যাচ্ছে না।'}}
+function line(a,b){const li=document.createElement('li');li.innerHTML='<span></span><span></span>';li.children[0].textContent=a;li.children[1].textContent=b;return li}
+function render(){
+ const spent=list().reduce((t,e)=>t+e.a,0),sal=+s.salary||0,goal=+s.goal||0,left=sal-spent;
+ const p=goal?Math.max(0,Math.min(1,left/goal)):0;
+ $('fill').setAttribute('y',114-84*p);$('fill').setAttribute('height',84*p);
+ $('left').textContent=tk(left);
+ $('msg').textContent=!sal?'বেতন লিখে শুরু করুন':'হাতে বাকি, খরচ '+tk(spent)+(!goal?'':left>=goal?'। লক্ষ্যের টাকা এখনো আছে':'। লক্ষ্য থেকে '+tk(goal-left)+' কম');
+ const sum={};list().forEach(e=>sum[e.c]=(sum[e.c]||0)+e.a);
+ $('top').replaceChildren(...Object.entries(sum).sort((a,b)=>b[1]-a[1]).slice(0,5).map(x=>line(x[0],tk(x[1]))));
+ $('list').replaceChildren(...list().map((e,i)=>{const li=line(e.c,tk(e.a)),b=document.createElement('button');b.textContent='✕';b.setAttribute('aria-label','মুছুন');b.onclick=()=>{list().splice(i,1);save();render()};li.append(b);return li}).reverse());
+}
+items.forEach(([i,n])=>{const b=document.createElement('button');b.innerHTML='<span>'+i+'</span>'+n;b.setAttribute('aria-pressed',n===pick);b.onclick=()=>{pick=n;[...$('grid').children].forEach(x=>x.setAttribute('aria-pressed',x===b));$('amt').focus()};$('grid').append(b)});
+['salary','goal'].forEach(k=>{$(k).value=s[k];$(k).oninput=()=>{s[k]=$(k).value;save();render()}});
+$('add').onclick=()=>{const a=+$('amt').value;if(!(a>0)){$('err').textContent='টাকার পরিমাণ লিখুন।';return}$('err').textContent='';list().push({c:pick,a});$('amt').value='';save();render()};
+render();
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script>
+</body>
+</html>
